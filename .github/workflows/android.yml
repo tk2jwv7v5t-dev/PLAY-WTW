@@ -50,6 +50,9 @@ jobs:
 
       - name: تجهيز المشروع
         run: |
+          exec > >(tee -a "$RUNNER_TEMP/build.log") 2>&1
+          java -version
+          echo "ANDROID_HOME=$ANDROID_HOME"
           npm ci
           npx cap sync android
 
@@ -66,9 +69,10 @@ jobs:
       - name: بناء APK
         working-directory: app/android
         run: |
+          exec > >(tee -a "$RUNNER_TEMP/build.log") 2>&1
           chmod +x gradlew
           if [ "$HAS_SIGNING" = "true" ]; then TASK=assembleRelease; DIR=release; else TASK=assembleDebug; DIR=debug; fi
-          ./gradlew "$TASK" --no-daemon --stacktrace 2>&1 | tee "$RUNNER_TEMP/build.log" | tail -n 60
+          ./gradlew "$TASK" --no-daemon --stacktrace
           APK=$(ls app/build/outputs/apk/$DIR/*.apk | head -n 1)
           mkdir -p "$RUNNER_TEMP/out"
           cp "$APK" "$RUNNER_TEMP/out/PLAY-WTW.apk"
@@ -88,14 +92,15 @@ jobs:
           fi
           echo "📲 رابط التحميل: https://github.com/${GITHUB_REPOSITORY}/releases/download/android-latest/PLAY-WTW.apk" >> "$GITHUB_STEP_SUMMARY"
 
-      - name: نشر أخطاء البناء
-        if: failure()
+      - name: نشر سجل البناء
+        if: always()
+        continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           LOG="$RUNNER_TEMP/build.log"
           [ -f "$LOG" ] || echo "no build log" > "$LOG"
-          { echo "run $BUILD_NUMBER"; grep -E "error:|FAILED|What went wrong|Exception" -B2 -A6 "$LOG" | head -n 300; echo '--- tail ---'; tail -n 120 "$LOG"; } > "$RUNNER_TEMP/build-errors.txt"
+          { echo "run $BUILD_NUMBER"; grep -E "error:|FAILED|What went wrong|Exception|not found|No such" -B2 -A6 "$LOG" | head -n 300; echo '--- tail ---'; tail -n 150 "$LOG"; } > "$RUNNER_TEMP/build-errors.txt"
           gh release view android-build-log >/dev/null 2>&1 || gh release create android-build-log --title "Android build log" --notes "آخر أخطاء بناء التطبيق" --prerelease --target "$GITHUB_SHA"
           gh release upload android-build-log "$RUNNER_TEMP/build-errors.txt" --clobber
 
