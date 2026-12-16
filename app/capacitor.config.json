@@ -11,5 +11,9 @@
     "backgroundColor": "#e8eaee",
     "limitsNavigationsToAppBoundDomains": false,
     "scrollEnabled": true
+  },
+  "android": {
+    "backgroundColor": "#e8eaee",
+    "allowMixedContent": false
   }
 }

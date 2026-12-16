@@ -1,0 +1,104 @@
+# يبني تطبيق الأندرويد (APK) وينشره للتحميل المباشر من Releases.
+# التطبيق يفتح الموقع من داخله، فتحديثات الموقع توصل للتطبيق بدون بناء جديد.
+# البناء يشتغل لما يتغيّر شي في مجلد app/، أو يدوياً من تبويب Actions.
+#
+# التوقيع (اختياري، Settings ← Secrets and variables ← Actions):
+#   ANDROID_KEYSTORE_B64       ملف المفتاح (keystore) مشفّر base64
+#   ANDROID_KEYSTORE_PASSWORD  كلمة سر المفتاح (نفسها للمفتاح وللملف)، الاسم المستعار playwtw
+# بدونها: يبني نسخة تجريبية (debug) تتثبّت عادي، بس التحديث فوقها يحتاج حذف القديمة أول.
+name: Android → APK
+
+on:
+  push:
+    branches: [main]
+    paths: ['app/**', '.github/workflows/android.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-build
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      BUILD_NUMBER: ${{ github.run_number }}
+      HAS_SIGNING: ${{ secrets.ANDROID_KEYSTORE_B64 != '' && secrets.ANDROID_KEYSTORE_PASSWORD != '' }}
+    defaults:
+      run:
+        shell: bash
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: android-actions/setup-android@v3
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - name: تجهيز المشروع
+        run: |
+          npm ci
+          npx cap sync android
+
+      - name: مفتاح التوقيع
+        if: env.HAS_SIGNING == 'true'
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/keys"
+          printf '%s' "$KS_B64" | base64 -d > "$RUNNER_TEMP/keys/playwtw.jks"
+          echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/keys/playwtw.jks" >> "$GITHUB_ENV"
+          echo "ANDROID_KEYSTORE_PASSWORD=${{ secrets.ANDROID_KEYSTORE_PASSWORD }}" >> "$GITHUB_ENV"
+
+      - name: بناء APK
+        working-directory: app/android
+        run: |
+          chmod +x gradlew
+          if [ "$HAS_SIGNING" = "true" ]; then TASK=assembleRelease; DIR=release; else TASK=assembleDebug; DIR=debug; fi
+          ./gradlew "$TASK" --no-daemon --stacktrace 2>&1 | tee "$RUNNER_TEMP/build.log" | tail -n 60
+          APK=$(ls app/build/outputs/apk/$DIR/*.apk | head -n 1)
+          mkdir -p "$RUNNER_TEMP/out"
+          cp "$APK" "$RUNNER_TEMP/out/PLAY-WTW.apk"
+          ls -la "$RUNNER_TEMP/out"
+
+      - name: نشر الـ APK للتحميل المباشر
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "$HAS_SIGNING" = "true" ]; then KIND="موقّعة"; else KIND="تجريبية (debug)"; fi
+          NOTES="نسخة رقم $BUILD_NUMBER $KIND للأندرويد. نزّل الملف وافتحه، ولو طلب السماح بالتثبيت من هالمصدر وافق."
+          if gh release view android-latest >/dev/null 2>&1; then
+            gh release upload android-latest "$RUNNER_TEMP/out/PLAY-WTW.apk" --clobber
+            gh release edit android-latest --notes "$NOTES"
+          else
+            gh release create android-latest "$RUNNER_TEMP/out/PLAY-WTW.apk" --title "PLAY WTW للأندرويد" --notes "$NOTES" --target "$GITHUB_SHA"
+          fi
+          echo "📲 رابط التحميل: https://github.com/${GITHUB_REPOSITORY}/releases/download/android-latest/PLAY-WTW.apk" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: نشر أخطاء البناء
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          LOG="$RUNNER_TEMP/build.log"
+          [ -f "$LOG" ] || echo "no build log" > "$LOG"
+          { echo "run $BUILD_NUMBER"; grep -E "error:|FAILED|What went wrong|Exception" -B2 -A6 "$LOG" | head -n 300; echo '--- tail ---'; tail -n 120 "$LOG"; } > "$RUNNER_TEMP/build-errors.txt"
+          gh release view android-build-log >/dev/null 2>&1 || gh release create android-build-log --title "Android build log" --notes "آخر أخطاء بناء التطبيق" --prerelease --target "$GITHUB_SHA"
+          gh release upload android-build-log "$RUNNER_TEMP/build-errors.txt" --clobber
+
+      - name: تنظيف المفتاح
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/keys"
