@@ -138,7 +138,7 @@ const EN = {
   // البلاغات
   'بلّغ عن الرسالة': 'Report message', 'وش المشكلة؟': "What's wrong?", 'سبام': 'Spam', 'رسايل مكررة أو إعلانات': 'Repeated messages or ads',
   'إزعاج أو تنمّر': 'Harassment or bullying', 'سب، تهديد، أو مضايقة': 'Insults, threats or harassment', 'محتوى غير لائق': 'Inappropriate content',
-  'صور أو كلام ما يناسب': 'Inappropriate images or words', 'سبب ثاني': 'Something else', 'اكتبه تحت': 'Describe it below', 'تفاصيل': 'Details', '(اختياري)': '(optional)',
+  'صور أو كلام ما يناسب': 'Inappropriate images or words', 'سبب ثاني': 'Something else', 'موسيقى أو محرمات': 'Music or forbidden content', 'مقطع أو كلام فيه موسيقى أو شي محرّم': 'A clip or words with music or something forbidden', 'اكتبه تحت': 'Describe it below', 'تفاصيل': 'Details', '(اختياري)': '(optional)',
   'واحظره عشان ما يرسل لي': "and block them so they can't message me", 'ارسل البلاغ': 'Send report',
   'رسايل بلّغ عنها أعضاء القروب. انت تقرر: تحذف الرسالة، أو تحذفها وتطرد صاحبها، أو تتجاهل البلاغ.': 'Messages reported by group members. You decide: delete it, delete and ban the sender, or dismiss.',
   'إدارة الموقع': 'Site admin', 'الحسابات الموقوفة': 'Suspended accounts',

@@ -3039,7 +3039,7 @@ $('#unblockBtn').addEventListener('click', () => {
 });
 
 /* ---- بلاغات القروب (لصاحبه) ---- */
-const REASON_LABEL = { spam: 'سبام', abuse: 'إزعاج أو تنمّر', nsfw: 'محتوى غير لائق', other: 'سبب ثاني' };
+const REASON_LABEL = { spam: 'سبام', abuse: 'إزعاج أو تنمّر', nsfw: 'محتوى غير لائق', haram: 'موسيقى أو محرمات', other: 'سبب ثاني' };
 function renderReportCount() {
   const n = S.reportCounts[S.cur.server] || 0;
   const el = $('#reportCount');

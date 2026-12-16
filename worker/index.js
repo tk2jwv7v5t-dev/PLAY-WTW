@@ -32,7 +32,7 @@ const reservedName = (name) => /play\s*[-_.~]?\s*wtw|support|الدعم|دعم �
 const MAX_PUSH_DEVICES = 10;  // أجهزة الإشعارات لكل حساب
 const snippet = (t, n = 140) => (t.length > n ? Array.from(t).slice(0, n).join('') + '…' : t);
 const MAX_FILE_BYTES = 1536 * 1024;   // الصور تتصغّر في المتصفح قبل الرفع، فهذا حد احتياطي
-const REPORT_REASONS = { spam: 'سبام', abuse: 'إزعاج أو تنمّر', nsfw: 'محتوى غير لائق', other: 'سبب ثاني' };
+const REPORT_REASONS = { spam: 'سبام', abuse: 'إزعاج أو تنمّر', nsfw: 'محتوى غير لائق', haram: 'موسيقى أو محرمات', other: 'سبب ثاني' };
 
 // نتأكد إن الملف صورة فعلاً من أول بايتات فيه، مو من اسمه
 function imageType(b) {
