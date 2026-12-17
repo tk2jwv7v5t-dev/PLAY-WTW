@@ -1877,6 +1877,12 @@ for (const tabs of $$('.seg-tabs')) {
     const card = tabs.closest('.modal-card');
     for (const x of $$('[data-pane]', tabs)) x.classList.toggle('active', x === b);
     for (const p of $$('.pane', card)) p.classList.toggle('hidden', p.dataset.pane !== b.dataset.pane);
+    // الإعدادات في الجوال: صفحة التفاصيل بعنوان القسم، وسهم يرجّعك للقائمة
+    if (card.id === 'settingsCard') {
+      card.classList.add('st-detail');
+      $('#settingsTitle').textContent = $('.st-label', b)?.textContent || 'الإعدادات';
+      $('.st-panes', card).scrollTop = 0;
+    }
   });
 }
 
@@ -2160,8 +2166,39 @@ $('#shareForm').addEventListener('submit', (e) => {
 });
 
 /* ---- الإعدادات ---- */
+// الإعدادات: بحث، ورجوع للقائمة، وصفوف الدعم والخروج
+function filterSettings(q) {
+  q = q.trim().toLowerCase();
+  let any = false;
+  for (const it of $$('#settingsCard .st-item')) {
+    const hit = !q || `${it.textContent} ${it.dataset.kw || ''}`.toLowerCase().includes(q);
+    it.hidden = !hit;
+    if (hit) any = true;
+  }
+  for (const c of $$('#settingsCard .st-card')) c.hidden = !$$('.st-item', c).some((x) => !x.hidden);
+  for (const g of $$('#settingsCard .st-group')) g.hidden = !!g.nextElementSibling?.hidden;
+  $('#stEmpty').classList.toggle('hidden', any);
+}
+function settingsToList() {
+  $('#settingsCard').classList.remove('st-detail');
+  $('#settingsTitle').textContent = 'الإعدادات';
+}
+$('#stSearch').addEventListener('input', (e) => { settingsToList(); filterSettings(e.target.value); });
+$('#stBack').addEventListener('click', () => {
+  if ($('#settingsCard').classList.contains('st-detail') && matchMedia('(max-width: 900px)').matches) settingsToList();
+  else closeModals();
+});
+$('#settingsCard').addEventListener('click', (e) => {
+  const a = e.target.closest('[data-st-act]');
+  if (!a) return;
+  if (a.dataset.stAct === 'help') { closeModals(true); openHelp(); }
+  else if (a.dataset.stAct === 'logout') $('#logoutBtn').click();
+});
 async function openSettings() {
   const f = $('#settingsModal');
+  settingsToList();
+  $('#stSearch').value = '';
+  filterSettings('');
   $$('input[name=ns]', f).forEach((r) => { r.checked = r.value === settings.ns; });
   $('#gateAuto').checked = settings.gateAuto;
   $('#gateRange').value = settings.gateDb;

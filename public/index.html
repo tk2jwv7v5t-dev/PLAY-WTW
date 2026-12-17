@@ -437,14 +437,36 @@
   </div>
 
   <div id="settingsModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
-    <div class="modal-card wide settings">
-      <div class="modal-head"><h3 id="settingsTitle">الإعدادات</h3><button type="button" class="icon-btn ghost sm" data-close aria-label="سكّر" data-icon="x"></button></div>
-      <div class="seg-tabs">
-        <button type="button" class="active" data-pane="voice">الصوت والمايك</button>
-        <button type="button" data-pane="profile">حسابي</button>
-        <button type="button" data-pane="notify">الإشعارات</button>
-        <button type="button" data-pane="look">المظهر والاختصارات</button>
+    <div id="settingsCard" class="modal-card wide settings">
+      <div class="st-top">
+        <button id="stBack" type="button" class="icon-btn ghost sm st-back" aria-label="رجوع" data-icon="arrow"></button>
+        <h3 id="settingsTitle">الإعدادات</h3>
+        <button type="button" class="icon-btn ghost sm st-x" data-close aria-label="سكّر" data-icon="x"></button>
       </div>
+      <div class="st-body">
+      <nav class="st-nav">
+        <label class="st-search"><span data-icon="search"></span><input id="stSearch" type="search" placeholder="بحث" autocomplete="off" maxlength="40" aria-label="بحث في الإعدادات"></label>
+        <div class="seg-tabs st-tabs">
+          <h6 class="st-group">إعدادات الحساب</h6>
+          <div class="st-card">
+            <button type="button" class="st-item" data-pane="profile" style="--c:#1aa3a3" data-kw="حسابي الصورة الاسم كلمة المرور حذف الحساب account profile password avatar"><span class="st-ic" data-icon="user"></span><span class="st-label">حسابي</span><span class="st-chev" data-icon="arrow"></span></button>
+          </div>
+          <h6 class="st-group">إعدادات التطبيق</h6>
+          <div class="st-card">
+            <button type="button" class="st-item active" data-pane="voice" style="--c:#2ea66b" data-kw="الصوت المايك ميكروفون سماعة ضوضاء صدى مستوى اضغط تتكلم voice mic noise push talk"><span class="st-ic" data-icon="mic"></span><span class="st-label">الصوت والمايك</span><span class="st-chev" data-icon="arrow"></span></button>
+            <button type="button" class="st-item" data-pane="notify" style="--c:#e8912d" data-kw="الإشعارات تنبيه منشن notifications push"><span class="st-ic" data-icon="bell"></span><span class="st-label">الإشعارات</span><span class="st-chev" data-icon="arrow"></span></button>
+            <button type="button" class="st-item" data-pane="look" style="--c:#7a5af0" data-kw="المظهر اللغة الشكل داكن فاتح حجم الخط theme language font dark light"><span class="st-ic" data-icon="eye"></span><span class="st-label">المظهر</span><span class="st-chev" data-icon="arrow"></span></button>
+            <button type="button" class="st-item" data-pane="motion" style="--c:#d9488a" data-kw="الحركة أنيميشن سرعة أداء تمرير animation motion speed performance"><span class="st-ic" data-icon="activity"></span><span class="st-label">الحركة</span><span class="st-chev" data-icon="arrow"></span></button>
+            <button type="button" class="st-item" data-pane="keys" style="--c:#5b6578" data-kw="الاختصارات كيبورد أزرار shortcuts keyboard"><span class="st-ic" data-icon="hash"></span><span class="st-label">الاختصارات</span><span class="st-chev" data-icon="arrow"></span></button>
+          </div>
+          <div class="st-card">
+            <button type="button" class="st-item" data-st-act="help" style="--c:#3b82f6" data-kw="الدعم الفني مساعدة support help"><span class="st-ic" data-icon="help"></span><span class="st-label">الدعم الفني</span><span class="st-chev" data-icon="arrow"></span></button>
+            <button type="button" class="st-item danger" data-st-act="logout" style="--c:#e5484d" data-kw="تسجيل الخروج logout sign out"><span class="st-ic" data-icon="logOut"></span><span class="st-label">تسجيل الخروج</span></button>
+          </div>
+        </div>
+        <p id="stEmpty" class="hint hidden">ما لقينا شي.</p>
+      </nav>
+      <div class="st-panes">
 
       <div class="pane" data-pane="voice">
         <div class="grid-2">
@@ -486,6 +508,17 @@
         <div class="mic-test">
           <button id="micTest" class="btn btn-soft" type="button">جرّب المايك</button>
           <span class="hint">تسمع صوتك بعد المعالجة. استخدم سماعة عشان ما يصير صدى.</span>
+        </div>
+      
+        <div class="settings-block">
+          <h4>اضغط عشان تتكلم</h4>
+          <label class="switch"><input type="checkbox" id="optPtt"><i></i><span>المايك ما يفتح إلا وانت ضاغط زر</span></label>
+          <div class="ptt-row">
+            <span class="label">الزر</span>
+            <button id="pttKeyBtn" class="btn btn-soft btn-sm" type="button"></button>
+            <span class="hint">اضغط عليه ثم اضغط الزر اللي تبيه</span>
+          </div>
+          <p class="hint">للكمبيوتر. يشتغل لما تكون داخل الموقع.</p>
         </div>
       </div>
 
@@ -569,7 +602,15 @@
             <label><input type="radio" name="fontScale" value="lg"><span>كبير</span></label>
           </div>
         </div>
-        <div class="settings-block">
+
+
+
+
+
+      </div>
+
+      <div class="pane hidden" data-pane="motion">
+        <div class="settings-block first">
           <h4>الحركة</h4>
           <div class="field">
             <span class="label">مستوى الحركة</span>
@@ -593,19 +634,10 @@
           <label class="switch"><input type="checkbox" id="optSmooth"><i></i><span>تمرير ناعم</span></label>
           <label class="switch"><input type="checkbox" id="optPerf"><i></i><span>وضع الأداء (خفيف على الجهاز)</span></label>
         </div>
+      </div>
 
-        <div class="settings-block">
-          <h4>اضغط عشان تتكلم</h4>
-          <label class="switch"><input type="checkbox" id="optPtt"><i></i><span>المايك ما يفتح إلا وانت ضاغط زر</span></label>
-          <div class="ptt-row">
-            <span class="label">الزر</span>
-            <button id="pttKeyBtn" class="btn btn-soft btn-sm" type="button"></button>
-            <span class="hint">اضغط عليه ثم اضغط الزر اللي تبيه</span>
-          </div>
-          <p class="hint">للكمبيوتر. يشتغل لما تكون داخل الموقع.</p>
-        </div>
-
-        <div class="settings-block">
+      <div class="pane hidden" data-pane="keys">
+        <div class="settings-block first">
           <h4>الاختصارات</h4>
           <dl class="shortcuts">
             <dt><kbd>M</kbd></dt><dd>فتح وقفل المايك</dd>
@@ -615,6 +647,8 @@
             <dt><kbd>Shift</kbd> + <kbd>Enter</kbd></dt><dd>سطر جديد في الرسالة</dd>
           </dl>
         </div>
+      </div>
+      </div>
       </div>
     </div>
   </div>
