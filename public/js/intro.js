@@ -3,12 +3,13 @@
    "PLAY WTW" تنفك حروفها وتصير "PLAY WITH ME AND TALK WITH ME"
    مع خلفية نقاط متصلة تتفاعل مع الماوس.
    ===================================================== */
-import { $, $$ } from './util.js';
+import { $, $$, store } from './util.js';
 
 export function startIntro({ onGo }) {
   const intro = $('#intro');
   const logo = $('#logoAnim');
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const mode = store.get('settings', {}).motion;
+  const reduce = mode ? mode === 'off' : matchMedia('(prefers-reduced-motion: reduce)').matches;
   const timers = [];
 
   $$('.k', logo).forEach((k, i) => k.style.setProperty('--i', i));

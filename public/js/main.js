@@ -29,7 +29,12 @@ const settings = Object.assign({
   inDevice: '', outDevice: '', ns: 'rnnoise', gateAuto: true, gateDb: -50,
   inVol: 100, outVol: 100, ec: true, agc: true, sounds: true, userVol: {}, userMute: {},
   notify: false, notifyAll: false, theme: 'light', fontScale: 'md', reduceMotion: false, ptt: false, pttKey: 'KeyV',
+  motion: '', motionSpeed: 'normal', msgAnim: true, press: true, smooth: true, perf: false,
 }, store.get('settings', {}));
+// الحركة: أول مرة نحترم إعداد النظام، ولو كان قبل مفعّل "تقليل الحركة" يصير "بدون"
+if (!['off', 'min', 'normal', 'full'].includes(settings.motion)) {
+  settings.motion = settings.reduceMotion || matchMedia('(prefers-reduced-motion: reduce)').matches ? 'off' : 'normal';
+}
 const shareCfg = Object.assign({ res: '1080', fps: 60, mode: 'balanced', brAuto: true, br: 12, audio: true }, store.get('share', {}));
 const saveSettings = () => store.set('settings', settings);
 
@@ -787,7 +792,11 @@ function onMessage(msg, nonce) {
     const box = $('#messages');
     const atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 120;
     renderMessages(false);
-    if (atBottom || mine) box.scrollTop = box.scrollHeight;
+    if (atBottom || mine) {
+      if (settings.smooth && settings.motion !== 'off') box.scrollTo({ top: box.scrollHeight, behavior: 'smooth' });
+      else box.scrollTop = box.scrollHeight;
+    }
+    $(`#messages [data-msg="${CSS.escape(msg.id)}"]`)?.classList.add('msg-new');
   }
   if (mine) return;
   const mentioned = mentionsMe(msg);
@@ -1837,13 +1846,21 @@ setInterval(async () => {
    النوافذ
    ===================================================== */
 function openModal(id) {
-  closeModals();
+  closeModals(true);
   const m = $(id);
-  m.classList.remove('hidden');
+  m.classList.remove('hidden', 'closing');
   setTimeout(() => m.querySelector('input:not([type=radio]):not([type=range]):not([type=checkbox]), select, button:not([data-close])')?.focus(), 30);
 }
-function closeModals() {
-  for (const m of $$('.modal')) m.classList.add('hidden');
+function closeModals(instant = false) {
+  const ms = instant ? 0 : motionMs();
+  for (const m of $$('.modal')) {
+    clearTimeout(m._closeT);
+    if (m.classList.contains('hidden')) { m.classList.remove('closing'); continue; }
+    if (!ms) { m.classList.remove('closing'); m.classList.add('hidden'); continue; }
+    // حركة خروج قصيرة قبل ما نخفيها
+    m.classList.add('closing');
+    m._closeT = setTimeout(() => { m.classList.remove('closing'); m.classList.add('hidden'); }, ms);
+  }
   mic.setMonitor(false);
   $('#micTest').textContent = 'جرّب المايك';
   $('#micTest').classList.remove('active');
@@ -2167,7 +2184,10 @@ async function openSettings() {
   $$('#settingsModal input[name=fontScale]').forEach((r) => { r.checked = r.value === settings.fontScale; });
   $$('#settingsModal input[name=theme]').forEach((r) => { r.checked = r.value === settings.theme; });
   $$('#settingsModal input[name=lang]').forEach((r) => { r.checked = r.value === LANG; });
-  $('#optReduceMotion').checked = settings.reduceMotion;
+  $$('#settingsModal input[name=motion]').forEach((r) => { r.checked = r.value === settings.motion; });
+  $$('#settingsModal input[name=motionSpeed]').forEach((r) => { r.checked = r.value === settings.motionSpeed; });
+  $('#optMsgAnim').checked = settings.msgAnim; $('#optPress').checked = settings.press;
+  $('#optSmooth').checked = settings.smooth; $('#optPerf').checked = settings.perf;
   $('#optPtt').checked = settings.ptt;
   $('#pttKeyBtn').textContent = keyLabel(settings.pttKey);
   $('#passwordForm').reset();
@@ -2251,7 +2271,12 @@ $('#settingsModal').addEventListener('change', async (e) => {
   else if (t.name === 'lang') { if (t.value !== LANG) setLang(t.value); }
   else if (t.name === 'theme') { settings.theme = t.value; saveSettings(); applyLook(); }
   else if (t.name === 'fontScale') { settings.fontScale = t.value; saveSettings(); applyLook(); }
-  else if (t.id === 'optReduceMotion') { settings.reduceMotion = t.checked; saveSettings(); applyLook(); }
+  else if (t.name === 'motion') { settings.motion = t.value; settings.reduceMotion = t.value === 'off'; saveSettings(); applyLook(); }
+  else if (t.name === 'motionSpeed') { settings.motionSpeed = t.value; saveSettings(); applyLook(); }
+  else if (t.id === 'optMsgAnim') { settings.msgAnim = t.checked; saveSettings(); applyLook(); }
+  else if (t.id === 'optPress') { settings.press = t.checked; saveSettings(); applyLook(); }
+  else if (t.id === 'optSmooth') { settings.smooth = t.checked; saveSettings(); applyLook(); }
+  else if (t.id === 'optPerf') { settings.perf = t.checked; saveSettings(); applyLook(); }
   else if (t.id === 'optPtt') {
     settings.ptt = t.checked; saveSettings();
     S.pttHeld = false;
@@ -2539,8 +2564,16 @@ function applyLook() {
   document.documentElement.dataset.theme = theme;
   document.querySelector('meta[name=theme-color]')?.setAttribute('content', theme === 'light' ? '#e8eaee' : '#0b0918');
   document.documentElement.style.zoom = { sm: 0.9, md: 1, lg: 1.12 }[settings.fontScale] || 1;
-  document.body.classList.toggle('reduce-motion', !!settings.reduceMotion);
+  const root = document.documentElement.dataset;
+  root.motion = settings.motion;
+  root.speed = settings.motionSpeed;
+  root.press = settings.press ? 'on' : 'off';
+  root.msganim = settings.msgAnim ? 'on' : 'off';
+  root.perf = settings.perf ? 'on' : 'off';
+  document.body.classList.toggle('reduce-motion', settings.motion === 'off');
 }
+// مدة حركة الإغلاق بالمللي ثانية (صفر لو الحركة مقفلة)
+const motionMs = () => (settings.motion === 'off' ? 0 : Math.round(150 * ({ slow: 1.4, normal: 1, fast: 0.7 }[settings.motionSpeed] || 1)));
 applyLook();
 
 /* ---- الدعم الفني ---- */

@@ -1131,6 +1131,8 @@ button.hl-row:hover, .hl-row:has(button:hover) { background: var(--bg-3); }
 :root[data-theme="light"] select.input option { background: #fff; }
 :root[data-theme="light"] .form-error { color: #c81e52; }
 :root[data-theme="light"] .switch i { background: rgba(24, 32, 52, .16); }
+:root[data-theme="light"] .switch input:checked + i { background: var(--ok); }
+:root[data-theme="light"] .seg input:checked + span { background: var(--accent); border-color: var(--accent); color: #fff; }
 :root[data-theme="light"] .seg span, :root[data-theme="light"] .preset, :root[data-theme="light"] .kind-pick span { background: rgba(255, 255, 255, .7); }
 :root[data-theme="light"] .seg-tabs, :root[data-theme="light"] .auth-tabs { background: rgba(24, 32, 52, .06); }
 :root[data-theme="light"] .seg-tabs button.active, :root[data-theme="light"] .auth-tab.active { background: #fff; color: var(--text); box-shadow: 0 2px 8px rgba(30, 40, 60, .08); }
@@ -1590,3 +1592,66 @@ body:has(#app:not(.hidden)) .lang-btn { display: none; }
   .sm-circle { width: 52px; height: 52px; }
 }
 @keyframes sheet-up { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* =====================================================
+   نظام الحركة: مدد وسرعات موحّدة، ومستويات من الإعدادات
+   (data-motion: off / min / normal / full، data-speed: slow / normal / fast)
+   ===================================================== */
+:root {
+  --speed: 1;
+  --ease-out: cubic-bezier(.16, 1, .3, 1);
+  --ease-spring: cubic-bezier(.34, 1.36, .64, 1);
+  --d-fast: calc(140ms * var(--speed));
+  --d-base: calc(240ms * var(--speed));
+  --d-slow: calc(420ms * var(--speed));
+}
+:root[data-speed="slow"] { --speed: 1.4; }
+:root[data-speed="fast"] { --speed: .7; }
+
+@keyframes fadeOut { to { opacity: 0; } }
+@keyframes popOut { to { opacity: 0; transform: scale(.97) translateY(6px); } }
+@keyframes msgIn { from { opacity: 0; transform: translateY(8px); } }
+@keyframes toastIn { from { opacity: 0; transform: translateY(14px) scale(.97); } }
+
+/* دخول وخروج النوافذ والقوائم */
+.modal { animation: fadeIn var(--d-base) var(--ease-out); }
+.modal-card, .auth-shell { animation: pop var(--d-base) var(--ease-spring); }
+.menu, .pop { animation: pop var(--d-base) var(--ease-out); }
+.toast { animation: toastIn var(--d-base) var(--ease-spring); }
+.toast.out { transition: opacity var(--d-base) var(--ease-out), transform var(--d-base) var(--ease-out); }
+.view-in { animation: viewIn var(--d-base) var(--ease-out); }
+.modal.closing { animation: fadeOut var(--d-fast) ease forwards; pointer-events: none; }
+.modal.closing .modal-card { animation: popOut var(--d-fast) ease forwards; }
+@media (max-width: 900px) { #serverMenu { animation: sheet-up var(--d-base) var(--ease-out); } }
+
+/* رسالة جديدة توصل */
+:root[data-msganim="on"] .msg.msg-new { animation: msgIn var(--d-base) var(--ease-out); }
+
+/* الأزرار: انتقال ناعم + إحساس الضغط */
+.btn, .icon-btn, .rail-btn, .tab-btn, .seg label span, .menu button, .pop-opt {
+  transition-property: background-color, color, border-color, box-shadow, opacity, transform;
+  transition-duration: var(--d-fast); transition-timing-function: var(--ease-out);
+}
+:root[data-press="on"] :is(.btn, .icon-btn, .rail-btn, .menu button, .pop-opt, .dock button):active { transform: scale(.96); }
+
+/* المستوى "خفيف": ظهور واختفاء فقط، بدون تحريك أو تكبير */
+:root[data-motion="min"] :is(.modal-card, .auth-shell, .menu, .pop, .toast, .view-in, .home-hero, .home-card, #serverMenu) { animation-name: fadeIn !important; }
+:root[data-motion="min"] .msg.msg-new { animation-name: fadeIn; }
+:root[data-motion="min"] .modal.closing .modal-card { animation-name: fadeOut !important; }
+:root[data-motion="min"] :is(.btn, .icon-btn, .rail-btn, .menu button, .pop-opt, .dock button):active { transform: none; }
+
+/* المستوى "كامل": حركة أوضح */
+:root[data-motion="full"] .modal-card, :root[data-motion="full"] .auth-shell { animation-duration: calc(var(--d-base) * 1.5); }
+:root[data-motion="full"] .rail-btn:hover { transform: translateY(-2px) scale(1.06); }
+:root[data-motion="full"] .btn:hover { transform: translateY(-1px); }
+:root[data-motion="full"] .btn:active, :root[data-motion="full"] .rail-btn:active { transform: scale(.95); }
+
+/* بدون حركة */
+:root[data-motion="off"] *, :root[data-motion="off"] *::before, :root[data-motion="off"] *::after {
+  animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important;
+}
+
+/* وضع الأداء: بدون ضبابية الزجاج */
+:root[data-perf="on"] *, :root[data-perf="on"] *::before, :root[data-perf="on"] *::after {
+  backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
+}
