@@ -1999,8 +1999,16 @@ async function joinServer(raw) {
 }
 
 /* ---- قائمة القروب ---- */
+function fillServerMenu(s) {
+  $('#smIcon').innerHTML = s.iconUrl ? `<img src="${esc(s.iconUrl)}" alt="">` : `<span>${esc([...s.name][0] || '؟')}</span>`;
+  $('#smName').textContent = s.name;
+  const all = [...s.members.values()];
+  $('#smCounts').textContent = `${all.filter((u) => S.online.has(u.id)).length} متصل · ${all.length} عضو`;
+}
 $('#serverHeadBtn').addEventListener('click', (e) => {
   e.stopPropagation();
+  const s = curServer();
+  if (s) fillServerMenu(s);
   $('#serverMenu').classList.toggle('hidden');
 });
 document.addEventListener('click', (e) => { if (!e.target.closest('#serverMenu')) $('#serverMenu').classList.add('hidden'); });
@@ -2013,6 +2021,11 @@ $('#serverMenu').addEventListener('click', async (e) => {
   switch (b.dataset.act) {
     case 'invite': openInvite(s); break;
     case 'notify': openLevelPop(s); break;
+    case 'markRead':
+      for (const c of s.channels) { S.unread.delete(c.id); S.mentions.delete(c.id); }
+      renderRail(); renderSidebar();
+      toast('تم', 'ok');
+      break;
     case 'reports': openReports(s.id); break;
     case 'newText': openChannelModal('text'); break;
     case 'newVoice': openChannelModal('voice'); break;

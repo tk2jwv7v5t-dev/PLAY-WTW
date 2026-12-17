@@ -129,12 +129,16 @@
           <span id="serverName">PLAY WTW</span><span data-icon="chevron"></span>
         </button>
         <div id="serverMenu" class="menu hidden" role="menu">
-          <button type="button" data-act="invite"><span data-icon="userPlus"></span>دعوة أصحابك</button>
-          <button type="button" data-act="notify"><span data-icon="bell"></span>إشعارات القروب</button>
+          <div class="sm-head"><span id="smIcon" class="sm-icon"></span><div><b id="smName"></b><small id="smCounts"></small></div></div>
+          <div class="sm-quick">
+            <button type="button" data-act="invite"><span class="sm-circle" data-icon="userPlus"></span><span>دعوة أصحابك</span></button>
+            <button type="button" data-act="notify"><span class="sm-circle" data-icon="bell"></span><span>إشعارات القروب</span></button>
+            <button type="button" data-act="rename" class="owner-only"><span class="sm-circle" data-icon="cog"></span><span>تعديل القروب</span></button>
+          </div>
           <b id="reportCount" class="menu-count hidden" hidden></b>
+          <button type="button" data-act="markRead"><span data-icon="check"></span>علّم الكل كمقروء</button>
           <button type="button" data-act="newText" class="owner-only"><span data-icon="hash"></span>روم كتابي جديد</button>
           <button type="button" data-act="newVoice" class="owner-only"><span data-icon="volume"></span>روم صوتي جديد</button>
-          <button type="button" data-act="rename" class="owner-only"><span data-icon="edit"></span>تعديل القروب</button>
           <div class="menu-sep"></div>
           <button type="button" data-act="leave" class="danger not-owner"><span data-icon="logOut"></span>اطلع من القروب</button>
           <button type="button" data-act="delete" class="danger owner-only"><span data-icon="trash"></span>احذف القروب</button>
