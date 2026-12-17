@@ -393,6 +393,13 @@ function handle(m) {
     }
     case 'blocks': S.blocks = new Set(m.list); settle(m.req, m.list); renderMain(); break;
     case 'reported': S.blocks = new Set(m.blocks || []); settle(m.req, true); renderMain(); break;
+    case 'msg.edit': {
+      const x = S.msgs.get(m.channel)?.list.find((y) => y.id === m.id);
+      if (!x) break;
+      x.text = m.text; x.edited = m.edited;
+      if (S.cur.channel === m.channel && !$('.msg-editor')) renderMessages(false);
+      break;
+    }
     case 'msg.remove': {
       const st = S.msgs.get(m.channel);
       if (!st) break;
@@ -840,7 +847,7 @@ function renderMessages(scrollToEnd) {
       ${cont ? `<span class="msg-time-h">${new Date(m.ts).toLocaleTimeString(LOC, { hour: 'numeric', minute: '2-digit' })}</span>` : avatar(u)}
       <div class="msg-body">
         ${cont ? '' : `<div class="msg-meta"><b style="--h:${u.hue}">${esc(u.display)}${vb(u)}</b><time>${timeLabel(m.ts)}</time></div>`}
-        ${m.text ? `<div class="msg-text">${renderText(m.text, findChannel(id)?.server)}</div>` : ''}
+        ${m.text ? `<div class="msg-text">${renderText(m.text, findChannel(id)?.server)}${m.edited ? ' <small class="msg-edited">(معدّلة)</small>' : ''}</div>` : ''}
         ${m.file ? photoHtml(m.file, m.localSrc) : ''}
       </div>
     </div>`;
@@ -2938,6 +2945,7 @@ function openMsgMenu(anchor, id) {
   const isDm = f?.channel.kind === 'dm';
   const opts = [];
   if (m.text) opts.push(['copy', I.copy, 'انسخ النص']);
+  if (mine) opts.push(['edit', I.edit, 'عدّل الرسالة']);
   if (canDelete) opts.push(['delete', I.trash, 'احذف الرسالة', 'danger']);
   if (!mine) opts.push(['report', I.flag, 'بلّغ عن الرسالة', 'danger']);
   if (!mine && isDm) opts.push(['block', I.ban, S.blocks.has(m.uid) ? 'فك الحظر' : `احظر ${userOf(m.uid).display}`, 'danger']);
@@ -2950,6 +2958,7 @@ function openMsgMenu(anchor, id) {
         case 'copy':
           try { await navigator.clipboard.writeText(m.text); toast('انسخ النص ✅', 'ok'); } catch { toast('ما قدرنا ننسخ', 'err'); }
           break;
+        case 'edit': startEdit(m); break;
         case 'delete':
           if (await confirmBox('تحذف الرسالة؟', mine ? 'بتنحذف عند الكل.' : 'بتنحذف عند الكل، لأنك صاحب القروب.', 'احذف')) send({ t: 'msg.delete', id: m.id });
           break;
@@ -2957,6 +2966,34 @@ function openMsgMenu(anchor, id) {
         case 'block': setBlock(m.uid, !S.blocks.has(m.uid)); break;
       }
     };
+  });
+}
+// تعديل الرسالة: نبدّل النص بمربع كتابة صغير داخل الرسالة نفسها
+function startEdit(m) {
+  const row = $(`#messages [data-msg="${CSS.escape(m.id)}"]`);
+  if (!row || $('.msg-editor')) return;
+  const holder = $('.msg-text', row) || $('.msg-body', row);
+  const box = document.createElement('div');
+  box.className = 'msg-editor';
+  box.innerHTML = `<textarea class="input" rows="2" maxlength="2000"></textarea>
+    <div class="me-actions"><button type="button" class="btn btn-primary btn-sm" data-me="save">حفظ</button><button type="button" class="btn btn-soft btn-sm" data-me="cancel">إلغاء</button></div>`;
+  const ta = $('textarea', box);
+  ta.value = m.text || '';
+  holder.hidden = true;
+  holder.after(box);
+  ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length);
+  const close = () => { box.remove(); holder.hidden = false; renderMessages(false); };
+  const save = () => {
+    const text = ta.value.trim();
+    if (text === (m.text || '')) { close(); return; }
+    if (!text && !m.file) { toast('اكتب شي، أو احذف الرسالة', 'err'); return; }
+    send({ t: 'msg.edit', id: m.id, text });
+    box.remove(); holder.hidden = false;
+  };
+  box.addEventListener('click', (e) => { const b = e.target.closest('[data-me]'); if (b) (b.dataset.me === 'save' ? save : close)(); });
+  ta.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); save(); }
+    else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); }
   });
 }
 $('#messages').addEventListener('click', (e) => {

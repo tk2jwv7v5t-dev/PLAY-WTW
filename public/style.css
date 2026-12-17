@@ -1560,3 +1560,9 @@ body:has(#app:not(.hidden)) .lang-btn { display: none; }
 .terms-card a { color: var(--text); font-weight: 600; }
 .terms-actions { display: flex; flex-direction: column; gap: 8px; width: 100%; margin-top: 8px; }
 .terms-actions .btn { width: 100%; justify-content: center; }
+
+/* تعديل الرسالة */
+.msg-edited { color: var(--faint); font-size: 11px; }
+.msg-editor { display: flex; flex-direction: column; gap: 6px; margin-top: 2px; max-width: 520px; }
+.msg-editor textarea { resize: vertical; min-height: 44px; }
+.msg-editor .me-actions { display: flex; gap: 6px; }

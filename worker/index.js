@@ -177,6 +177,9 @@ export class Hub extends DurableObject {
     `);
     // عمود الصورة للرسايل (للقواعد القديمة)
     try { this.sql.exec('ALTER TABLE messages ADD COLUMN file_id TEXT'); } catch { /* موجود */ }
+    // تعديل الرسالة: وقت آخر تعديل، ونسخة من النص وقت البلاغ (عشان التعديل ما يخفي المخالفة)
+    try { this.sql.exec('ALTER TABLE messages ADD COLUMN edited INTEGER'); } catch { /* موجود */ }
+    try { this.sql.exec('ALTER TABLE reports ADD COLUMN snapshot TEXT'); } catch { /* موجود */ }
     // الحسابات الموقوفة من إدارة الموقع
     try { this.sql.exec('ALTER TABLE users ADD COLUMN suspended INTEGER NOT NULL DEFAULT 0'); } catch { /* موجود */ }
     // نسخة الشروط اللي وافق عليها (لو تغيّرت الشروط نسأله مرة ثانية)
@@ -418,7 +421,7 @@ export class Hub extends DurableObject {
   adminReportList(status = 'open') {
     return this.sql.exec(
       `SELECT r.id, r.reason, r.note, r.ts, r.message_id, r.channel_id, r.server_id, c.name AS channel, s.name AS server,
-              m.text, m.file_id, f.w, f.h,
+              COALESCE(r.snapshot, m.text) AS text, m.file_id, f.w, f.h,
               a.id AS aid, a.username AS auser, a.display AS adisp, a.hue AS ahue, a.suspended AS asusp,
               p.id AS pid, p.username AS puser, p.display AS pdisp, p.hue AS phue
        FROM reports r
@@ -536,7 +539,7 @@ export class Hub extends DurableObject {
   reportList(serverId) {
     return this.sql.exec(
       `SELECT r.id, r.reason, r.note, r.ts, r.message_id, r.channel_id, c.name AS channel,
-              m.text, m.file_id, f.w, f.h,
+              COALESCE(r.snapshot, m.text) AS text, m.file_id, f.w, f.h,
               a.id AS aid, a.username AS auser, a.display AS adisp, a.hue AS ahue,
               p.id AS pid, p.username AS puser, p.display AS pdisp, p.hue AS phue
        FROM reports r
@@ -1194,6 +1197,26 @@ export class Hub extends DurableObject {
         }
         return;
       }
+      case 'msg.edit': {
+        // صاحب الرسالة بس (حتى صاحب القروب ما يعدّل كلام غيره)
+        const row = this.sql.exec('SELECT * FROM messages WHERE id = ?', asId(m.id)).toArray()[0];
+        const r = row && this.room(row.channel_id, att.uid);
+        if (!r) return error('not_found');
+        if (row.user_id !== att.uid) return error('forbidden');
+        if (r.kind === 'dm' && this.isBlocked(r.dm.a, r.dm.b)) return error('blocked');
+        const text = cleanText(m.text);
+        if (!text && !row.file_id) return error('bad_request');
+        if (text === row.text) return;
+        const now = Date.now();
+        // حد: 10 تعديلات كل 10 ثواني
+        att.edits = (att.edits || []).filter((t) => now - t < 10000);
+        if (att.edits.length >= 10) return error('slow_down');
+        att.edits.push(now);
+        ws.serializeAttachment(att);
+        this.sql.exec('UPDATE messages SET text = ?, edited = ? WHERE id = ?', text, now, row.id);
+        this.toRoom(r, { t: 'msg.edit', channel: row.channel_id, id: row.id, text, edited: now });
+        return;
+      }
       case 'msg.delete': {
         // صاحب الرسالة، أو صاحب القروب
         const row = this.sql.exec('SELECT * FROM messages WHERE id = ?', asId(m.id)).toArray()[0];
@@ -1208,12 +1231,12 @@ export class Hub extends DurableObject {
         if (!r) return error('forbidden');
         const before = Number(m.before) || Date.now() + 1;
         const rows = this.sql.exec(
-          `SELECT m.id, m.channel_id AS channel, m.user_id AS uid, m.text, m.ts, f.id AS fid, f.w, f.h
+          `SELECT m.id, m.channel_id AS channel, m.user_id AS uid, m.text, m.ts, m.edited, f.id AS fid, f.w, f.h
            FROM messages m LEFT JOIN files f ON f.id = m.file_id WHERE m.channel_id = ? AND m.ts < ? ORDER BY m.ts DESC LIMIT ?`,
           r.id, before, HISTORY_PAGE + 1).toArray();
         const more = rows.length > HISTORY_PAGE;
         const msgs = rows.slice(0, HISTORY_PAGE).reverse().map((x) => ({
-          id: x.id, channel: x.channel, uid: x.uid, text: x.text, ts: x.ts, file: x.fid ? { id: x.fid, w: x.w, h: x.h } : null,
+          id: x.id, channel: x.channel, uid: x.uid, text: x.text, ts: x.ts, edited: x.edited || null, file: x.fid ? { id: x.fid, w: x.w, h: x.h } : null,
         }));
         reply({ t: 'history', channelId: r.id, msgs, more, users: this.authors(rows) });
         return;
@@ -1261,9 +1284,9 @@ export class Hub extends DurableObject {
         if (att.reports.length >= 10) return error('slow_down');
         att.reports.push(Date.now());
         ws.serializeAttachment(att);
-        this.sql.exec(`INSERT OR IGNORE INTO reports (id, reporter_id, message_id, channel_id, server_id, author_id, reason, note, status, ts)
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'open', ?)`,
-          newId(), att.uid, row.id, row.channel_id, r.serverId || null, row.user_id, m.reason, clean(m.note, 300), Date.now());
+        this.sql.exec(`INSERT OR IGNORE INTO reports (id, reporter_id, message_id, channel_id, server_id, author_id, reason, note, status, ts, snapshot)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'open', ?, ?)`,
+          newId(), att.uid, row.id, row.channel_id, r.serverId || null, row.user_id, m.reason, clean(m.note, 300), Date.now(), row.text);
         if (r.kind === 'dm' && m.block) this.sql.exec('INSERT OR IGNORE INTO blocks (blocker, blocked) VALUES (?, ?)', att.uid, row.user_id);
         // البلاغات توصل للدعم الفني (المشرف) بس، مو لصاحب القروب
         for (const admin of this.adminIds()) {

@@ -114,6 +114,7 @@ const EN = {
   'تأكد من النت.': 'Check your internet connection.', 'البث يطلع أسود': 'The stream is black',
   'بعض التطبيقات مثل نتفلكس تمنع تصوير شاشتها.': 'Some apps like Netflix block screen capture.',
   'كلمني خاص في منصة X.': 'DM me on X.',
+  'عدّل الرسالة': 'Edit message', '(معدّلة)': '(edited)', 'حفظ': 'Save', 'اكتب شي، أو احذف الرسالة': 'Write something, or delete the message',
   'راسل الدعم الفني من الزر تحت.': 'Message support with the button below.', 'كيف أرسل دعوة لأخوياي؟': 'How do I invite my friends?',
   'من قائمة القروب ←': 'From the group menu →', '، وارسل لهم الرابط.': ', then send them the link.', 'تأكد إن المايك مو مقفول (زر المايك تحت مو أحمر).': "Make sure your mic isn't muted (the mic button isn't red).",
   'افتح': 'Open', 'الإعدادات ← الصوت والمايك': 'Settings → Voice & mic', 'واضغط': 'and press', '. إذا ما سمعت نفسك، غيّر المايك من القائمة.': ". If you can't hear yourself, pick another mic.",
